@@ -1,0 +1,40 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Arrange project folders
+        run: |
+          A=android/app/src/main
+          mkdir -p $A/aidl/de/blinkt/openvpn/api $A/java/de/blinkt/openvpn/api $A/java/com/ovpntester/app $A/res/drawable $A/res/values
+          cp settings.gradle build.gradle gradle.properties android/
+          cp app-build.gradle android/app/build.gradle
+          cp AndroidManifest.xml $A/
+          cp strings.xml themes.xml $A/res/values/
+          cp ic_launcher.xml $A/res/drawable/
+          cp MainActivity.kt NetTools.kt OvpnEngine.kt $A/java/com/ovpntester/app/
+          cp APIVpnProfile.java $A/java/de/blinkt/openvpn/api/
+          cp APIVpnProfile.aidl IOpenVPNAPIService.aidl IOpenVPNStatusCallback.aidl $A/aidl/de/blinkt/openvpn/api/
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build debug APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OVPN-RGB-Tester-apk
+          path: android/app/build/outputs/apk/debug/*.apk
